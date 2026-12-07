@@ -13,10 +13,13 @@ export function accountContactQuery(account) {
   for(const name of new Set([account.company_name,account.name].map(normalise).filter(Boolean)))clauses.push({company_name:{$regex:`^${escape(name)}$`,$options:'i'}});
   for(const domain of accountContactDomains(account))for(const field of ['email','email2','email3'])clauses.push({[field]:{$regex:`@${escape(domain)}$`,$options:'i'}});
   if(account.primary_contact_id){clauses.push({dataverse_id:account.primary_contact_id});if(/^[a-f0-9]{24}$/i.test(account.primary_contact_id))clauses.push({id:account.primary_contact_id});}
-  return clauses.length ? {$or:clauses} : {company_number:'__no_recorded_account_identity__'};
+  const ids=[account.id,account.dataverse_id].filter(Boolean);
+  return {$or:[{account_id:{$in:ids}},...(clauses.length?[{$and:[{account_id:{$in:[null,'']}},{$or:clauses}]}]:[])]};
 }
 export function contactAccountQuery(contacts) {
-  const clauses=[],numbers=[...new Set(contacts.map(c=>normalise(c.company_number)).filter(Boolean))],names=[...new Set(contacts.map(c=>normalise(c.company_name)).filter(Boolean))],domains=[...new Set(contacts.flatMap(emailDomains))],ids=[...new Set(contacts.flatMap(c=>[c.id,c.dataverse_id]).filter(Boolean))];
+  const linked=[...new Set(contacts.map(c=>c.account_id).filter(Boolean))];
+  contacts=contacts.filter(c=>!c.account_id);
+  const clauses=linked.length?[{dataverse_id:{$in:linked}}]:[],numbers=[...new Set(contacts.map(c=>normalise(c.company_number)).filter(Boolean))],names=[...new Set(contacts.map(c=>normalise(c.company_name)).filter(Boolean))],domains=[...new Set(contacts.flatMap(emailDomains))],ids=[...new Set(contacts.flatMap(c=>[c.id,c.dataverse_id]).filter(Boolean))];
   if(numbers.length)clauses.push({company_number:{$regex:`^(?:${numbers.map(escape).join('|')})$`,$options:'i'}});
   if(names.length)for(const field of ['name','company_name'])clauses.push({[field]:{$regex:`^(?:${names.map(escape).join('|')})$`,$options:'i'}});
   if(ids.length)clauses.push({primary_contact_id:{$in:ids}});
@@ -24,6 +27,7 @@ export function contactAccountQuery(contacts) {
   return clauses.length ? {$or:clauses} : {id:{$in:[]}};
 }
 export function resolveContactAccount(accounts,contact) {
+  if(contact.account_id){const matches=accounts.filter(account=>account.dataverse_id===contact.account_id);return matches.length===1?matches[0]:null;}
   const domains=emailDomains(contact),tests=[a=>a.primary_contact_id && [contact.id,contact.dataverse_id].includes(a.primary_contact_id),a=>normalise(contact.company_number) && normalise(a.company_number)===normalise(contact.company_number),a=>normalise(contact.company_name) && [a.name,a.company_name].some(name=>normalise(name)===normalise(contact.company_name)),a=>accountContactDomains(a).some(domain=>domains.includes(domain))];
   for(const test of tests){const matches=accounts.filter(test);if(matches.length)return matches.length===1 ? matches[0] : null;}
   return null;

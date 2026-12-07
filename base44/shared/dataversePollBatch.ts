@@ -6,7 +6,7 @@ import { applyFlowUpdates } from './dataverseFlowApply.ts';
 import {assertMicrosoftSync} from './coMicrosoftPause.ts';
 export async function pollFlowBatch(base44, context, table, settings, previous = {}, preview = false) {
   await assertMicrosoftSync(base44);
-  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([table === 'contacts' ? 'dataverse-authority-v2-skip-placeholder-email' : 'dataverse-authority-v1', context.environment, settings.logicalName, settings.mappings, Boolean(settings.dataverseOnly), settings.columnPlans || {}])));
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([table === 'contacts' ? 'dataverse-authority-v3-contact-parent-account' : 'dataverse-authority-v1', context.environment, settings.logicalName, settings.mappings, Boolean(settings.dataverseOnly), settings.columnPlans || {}])));
   const fingerprint = Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
   const checkpoint = previous.fingerprint === fingerprint ? previous : {};
   const windowEnd = checkpoint.window_end || new Date(Date.now() - 30000).toISOString();

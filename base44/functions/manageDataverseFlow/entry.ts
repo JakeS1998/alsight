@@ -17,6 +17,7 @@ import { listFlowReviews, decideFlowReview } from '../../shared/dataverseFlowRev
 import { flowReviewDetails, searchReviewTargets } from '../../shared/dataverseFlowReviewReads.ts';
 import { createDataverseProject } from '../../shared/createDataverseProject.ts';
 import { createDataverseContact } from '../../shared/createDataverseContact.ts';
+import { backfillContactAccounts } from '../../shared/dataverseContactAccounts.ts';
 import { directoryOptions } from '../../shared/projectDirectoryOptions.ts';
 import { isGuid } from '../../shared/dataverseFlowFields.ts';
 // Supplier commission tables are included in the shared read-only catalogue.
@@ -28,11 +29,15 @@ export default async function(req) {
     if (req.method !== 'POST') return Response.json({ error: 'Method not allowed.' }, { status: 405 });
     const raw = await req.text();
     if (raw.length > 40000) return Response.json({ error: 'Request too large.' }, { status: 400 });
-    const input = JSON.parse(raw), adminActions = ['confirmJake', 'checkShared', 'discover', 'inspect', 'mapping', 'preview', 'sync', 'poll', 'relationships', 'cleanDMA', 'reviews', 'reviewDetails', 'reviewTargets', 'decideReview'];
+    const input = JSON.parse(raw), adminActions = ['confirmJake', 'checkShared', 'discover', 'inspect', 'mapping', 'preview', 'sync', 'poll', 'relationships', 'cleanDMA', 'backfillContactAccounts', 'reviews', 'reviewDetails', 'reviewTargets', 'decideReview'];
     if (!['status', 'load', 'save', 'lookup', 'createProject', 'createContact', ...adminActions].includes(input.action)) return Response.json({ error: 'Invalid operation.' }, { status: 400 });
     if (adminActions.includes(input.action) && user.role !== 'admin') return Response.json({ error: 'Administrator access required.' }, { status: 403 });
     if(['poll','sync'].includes(input.action)){const paused=await microsoftSyncPause(base44);if(paused)return Response.json(paused);}
     let config = await flowConfig(base44);
+    if (input.action === 'backfillContactAccounts') {
+      if (input.cursor != null && (typeof input.cursor !== 'string' || input.cursor.length>4000)) return Response.json({ error: 'Invalid contact backfill page.' }, { status:400 });
+      return Response.json(await backfillContactAccounts(base44, await sharedFlowContext(base44, config), { cursor: input.cursor, preview: input.preview !== false }));
+    }
     if (input.action === 'createProject') return Response.json(await createDataverseProject(base44,user,config,input));
     if (input.action === 'createContact') return Response.json(await createDataverseContact(base44,user,config,input));
     if (input.action === 'status') {

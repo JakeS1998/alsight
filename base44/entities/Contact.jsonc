@@ -26,6 +26,13 @@
     "job_title": {
       "type": "string"
     },
+    "account_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Dataverse account GUID from the contact\u2019s parent organisation lookup"
+    },
     "company_name": {
       "type": "string",
       "description": "Companies House company name snapshot"

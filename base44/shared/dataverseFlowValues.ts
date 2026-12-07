@@ -1,7 +1,8 @@
 import { flowSpecs, validateFlowValue } from './dataverseFlowFields.ts';
 import { sourceFlowBlanks } from './dataverseSourceValues.ts';
+import { contactAccountExpand, contactAccountFromSource } from './dataverseContactAccounts.ts';
 export function flowSelection(settings, table) {
-  return [...new Set([settings.primaryId, ...settings.mappings.map(m => m.queryName || m.source), ...(table === 'users' ? ['internalemailaddress', 'fullname'] : [])])].join(',');
+  return [...new Set([settings.primaryId, ...settings.mappings.map(m => m.queryName || m.source), ...(table === 'users' ? ['internalemailaddress', 'fullname'] : [])])].join(',') + (table === 'contacts' && settings.logicalName === 'contact' ? contactAccountExpand : '');
 }
 export function mappedFlowValues(table, settings, row) {
   const values = sourceFlowBlanks(table, settings), spec = flowSpecs[table];
@@ -27,6 +28,10 @@ export function mappedFlowValues(table, settings, row) {
     } else values[m.local] = validateFlowValue(numeric ? targetType : m.localType, value, false, 10000);
     if (/^email[23]?$/.test(m.local) && values[m.local] && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values[m.local])) throw new Error(`Dataverse contains an invalid email for ${m.local}.`);
     if (m.local === 'sqq_expiry' || m.local === 'commercial_start' || m.local === 'commercial_end') values[m.local] = values[m.local]?.slice(0, 10) || null;
+  }
+  if (table === 'contacts' && settings.logicalName === 'contact') {
+    const account = contactAccountFromSource(row);
+    if (account !== undefined) values.account_id = account;
   }
   return values;
 }

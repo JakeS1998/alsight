@@ -15,10 +15,12 @@ export default function accountContactQuery(account) {
   for (const name of new Set([account.company_name,account.name].map(normalise).filter(Boolean))) clauses.push({ company_name: { $regex: `^${escape(name)}$`, $options: 'i' } });
   for (const domain of accountContactDomains(account)) for (const field of ['email','email2','email3']) clauses.push({ [field]: { $regex: `@${escape(domain)}$`, $options: 'i' } });
   if (account.primary_contact_id) {clauses.push({ dataverse_id: account.primary_contact_id });if(/^[a-f0-9]{24}$/i.test(account.primary_contact_id)) clauses.push({id:account.primary_contact_id});}
-  return clauses.length ? { $or: clauses } : { company_number: '__no_recorded_account_identity__' };
+  const ids = [account.id, account.dataverse_id].filter(Boolean);
+  return { $or: [{ account_id: { $in: ids } }, ...(clauses.length ? [{ $and: [{ account_id: { $in: [null, ''] } }, { $or: clauses }] }] : [])] };
 }
 export function contactBelongsToAccount(account,contact) {
   if (!account || !contact) return false;
+  if (contact.account_id) return [account.id, account.dataverse_id].includes(contact.account_id);
   return !!(account.primary_contact_id && [contact.id,contact.dataverse_id].includes(account.primary_contact_id))
     || !!(normalise(account.company_number) && normalise(account.company_number) === normalise(contact.company_number))
     || [account.name,account.company_name].some(name => normalise(name) && normalise(name) === normalise(contact.company_name))

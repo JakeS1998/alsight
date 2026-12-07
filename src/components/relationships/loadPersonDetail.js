@@ -10,7 +10,7 @@ export default function loadPersonDetail(cache,{contactId,accountId,internal,use
       internal ? cache.fetchQuery({queryKey:['people-staff',user?.id,user?.role],staleTime:60000,retry:false,queryFn:()=>base44.entities.Contact.filter({portal_role:{$in:['admin','director','regional_director','bsm','finance','bdm']}},{sort:'full_name',limit:100,fields:['full_name','portal_role']})}) : {items:[]},
       internal ? base44.entities.Opportunity.filter({contact_id:contactId},{sort:'-created_date',limit:50,fields:['title','stage','status','account_id']}) : {items:[]}
     ]);
-    const linkedAccount=account || (!accountId && opportunities.items[0]?.account_id ? await base44.entities.Account.get(opportunities.items[0].account_id) : null);
+    const linkedAccount=account || (!accountId && !contact.account_id && opportunities.items[0]?.account_id ? await base44.entities.Account.get(opportunities.items[0].account_id) : null);
     return {contact,account:linkedAccount,profile:profiles.items[0] || null,staff:staff.items,opportunities:opportunities.items};
   }});
 }
