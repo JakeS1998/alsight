@@ -27,10 +27,10 @@ export async function pollDataverse(base44, config, input) {
       let tables = state.tables || {}, checkpoint;
       if (table && settings?.mappings?.length) {
         const context = await sharedFlowContext(base44, config);
-        checkpoint = await pollFlowBatch(base44, context, table, settings, tables[table]);
+        checkpoint = await pollFlowBatch(base44, context, table, settings, tables[table], false, cycle);
         tables = { ...tables, [table]: checkpoint };
       }
-      remaining = [...remaining.slice(1), ...(checkpoint?.cursor ? [table] : [])];
+      remaining = [...remaining.slice(1), ...(checkpoint?.cursor || checkpoint?.deletions?.cursor ? [table] : [])];
       const completed = !remaining.length, now = new Date().toISOString();
       await db.update(state.id, { tables, remaining_tables: remaining, dispatch_token: completed ? '' : crypto.randomUUID(), last_activity: now, error: '', status: completed ? 'completed' : 'running', ...(completed ? { last_completed_at: now } : {}) });
       return { continue: !completed, cycle_token: cycle, table: table || null, processed: checkpoint?.processed || 0, counts: checkpoint?.last_batch || {} };

@@ -43,7 +43,11 @@ export default async function(req) {
     if (input.action === 'createProject') return Response.json(await createDataverseProject(base44,user,config,input));
     if (input.action === 'createContact') return Response.json(await createDataverseContact(base44,user,config,input));
     if (input.action === 'status') {
-      const pollState = user.role === 'admin' ? (await base44.entities.DataversePollState.filter({ key: 'primary' }, { limit: 1, fields: ['status', 'last_activity', 'last_completed_at', 'error'] })).items[0] || null : null;
+      const pollState = user.role === 'admin' ? (await base44.entities.DataversePollState.filter({ key: 'primary' }, { limit: 1, fields: ['status', 'last_activity', 'last_completed_at', 'error', 'tables'] })).items[0] || null : null;
+      if (pollState) {
+        pollState.deletionWarnings = Object.entries(pollState.tables || {}).flatMap(([key, state]) => config?.tables?.[key]?.mappings?.length && state.deletions?.warning ? [{ label: flowSpecs[key]?.label || key, message: state.deletions.warning }] : []);
+        delete pollState.tables;
+      }
       return Response.json({ writeFields: Object.fromEntries(Object.entries(flowSpecs).map(([key, spec]) => [key, spec.writeRoles.includes(user.role) ? roleFlowMappings(key, config?.tables?.[key]?.mappings || [],user.role).filter(m => m.write).map(m => m.local) : []])), configured: Boolean(config?.source_connection_id), ...(user.role === 'admin' ? { config, specs: flowSpecs, pollState } : { tables: Object.fromEntries(Object.entries(flowSpecs).map(([key, spec]) => [key, { label: spec.label, enabled: Boolean(roleFlowMappings(key, config?.tables?.[key]?.mappings || [],user.role).some(m => m.write)), canWrite: spec.writeRoles.includes(user.role) }])) }) });
     }
     if (input.action === 'poll') return Response.json(await pollDataverse(base44, config, input));

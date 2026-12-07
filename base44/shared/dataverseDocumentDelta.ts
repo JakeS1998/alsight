@@ -1,7 +1,7 @@
 import { flowRequest } from './dataverseFlowApi.ts';
 import { isGuid } from './dataverseFlowFields.ts';
 import { projectDocumentTables } from './dataverseProjectReferences.ts';
-import { approvalEntity } from './documentApprovalRecords.ts';
+import { applyLinkedDeletions } from './dataverseLinkedDeletions.ts';
 
 export const trackDocumentChanges = table => Object.hasOwn(projectDocumentTables, table);
 export const documentSyncPreference = 'odata.include-annotations="OData.Community.Display.V1.FormattedValue"';
@@ -41,9 +41,6 @@ export async function readDocumentDelta(context, settings, selection, checkpoint
 }
 
 export async function applyDocumentDeletions(base44, table, ids) {
-  if (!trackDocumentChanges(table) || !ids.length || ids.length > 50 || !ids.every(isGuid)) throw new Error('Invalid Dataverse document deletion batch.');
-  if (approvalEntity(table)) await base44.asServiceRole.entities.DocumentApprovalRequest.updateMany({source_table:table, source_id:{$in:ids}, source_requires_approval:{$ne:false}}, {$set:{source_requires_approval:false}});
-  const result = await base44.entities[projectDocumentTables[table]].deleteMany({dataverse_id:{$in:ids}});
-  if (!result.success) throw new Error('ALS Hub did not confirm the Dataverse document deletions.');
-  return result.deleted;
+  if (!trackDocumentChanges(table)) throw new Error('Invalid Dataverse document table.');
+  return applyLinkedDeletions(base44, table, ids);
 }
