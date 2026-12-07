@@ -8,13 +8,15 @@ import { formatDate, WARRANTY_STATUS } from "@/lib/portal";
 import { WarrantyStatusBadge, WarrantyCategoryBadge } from "@/components/StatusBadge";
 import { ShieldCheck, ExternalLink } from "lucide-react";
 import RecordUpdatedAt from '@/components/RecordUpdatedAt';
-import DataverseRecordEdit from '@/components/dataverse/DataverseRecordEdit';
+import WarrantyRegisterDetails from '@/components/documents/WarrantyRegisterDetails';
 
 export default function Warranties() {
   const { user } = useAuth();
   const [warranties, setWarranties] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [expandedId, setExpandedId] = useState(null);
+  const updateWarranty = updated => setWarranties(current => current.map(item => item.id === updated.id ? updated : item));
   const [statusFilter, setStatusFilter] = useListState('statusFilter', 'all');
 
   useEffect(() => {
@@ -84,7 +86,8 @@ export default function Warranties() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filtered.map((w) => (
-                <tr key={w.id} className="hover:bg-slate-50">
+                <React.Fragment key={w.id}>
+                <tr className="hover:bg-slate-50">
                   <td className="px-4 py-3 text-sm font-medium text-slate-900">{accountMap[w.supplier_id]?.name || accountMap[w.account_id]?.name || "Supplier unavailable"}</td>
                   <td className="px-4 py-3 text-sm text-slate-600">{w.services || "—"}<RecordUpdatedAt record={w} className="mt-2" /></td>
                   <td className="hidden px-4 py-3 text-sm text-slate-600 md:table-cell">
@@ -95,7 +98,7 @@ export default function Warranties() {
                   <td className="hidden px-4 py-3 text-sm text-slate-600 lg:table-cell">{formatDate(w.jct_signed)}</td>
                   <td className="hidden px-4 py-3 text-sm text-slate-600 lg:table-cell">{formatDate(w.warranty_due)}</td>
                   <td className="px-4 py-3 text-right">
-                    <DataverseRecordEdit table="warranties" record={w} onUpdated={updated => setWarranties(current => current.map(item => item.id === updated.id ? updated : item))} />
+                    {user?.role === 'bsm' && <button type="button" className="mr-3 text-xs font-medium text-foreground underline-offset-4 hover:underline" aria-expanded={expandedId === w.id} aria-controls={expandedId === w.id ? `warranty-details-${w.id}` : undefined} onClick={() => setExpandedId(current => current === w.id ? null : w.id)}>{expandedId === w.id ? 'Close details' : 'Warranty details'}</button>}
                     {user?.role !== 'supplier' && w.link_to_file && (
                       <a href={w.link_to_file} target="_blank" rel="noreferrer" className="inline-flex items-center text-blue-600 hover:underline">
                         <ExternalLink className="h-4 w-4" />
@@ -103,6 +106,10 @@ export default function Warranties() {
                     )}
                   </td>
                 </tr>
+                {user?.role === 'bsm' && expandedId === w.id && <tr id={`warranty-details-${w.id}`}>
+                  <td colSpan={8} className="bg-muted/50 p-4"><WarrantyRegisterDetails userId={user.id} warranty={w} accountMap={accountMap} onUpdated={updateWarranty} /></td>
+                </tr>}
+                </React.Fragment>
               ))}
             </tbody>
           </table>

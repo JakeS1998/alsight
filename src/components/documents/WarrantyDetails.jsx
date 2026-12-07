@@ -1,13 +1,15 @@
 import React from "react";
-import { formatDate } from "@/lib/portal";
+import { formatDate, WARRANTY_STATUS } from "@/lib/portal";
 import { ExternalLink } from "lucide-react";
 import InlineDataverseField from '@/components/dataverse/InlineDataverseField';
+import { useAuth } from '@/lib/AuthContext';
 
 function Row({ label, value }) {
   return <div className="flex justify-between gap-2 text-xs"><span className="shrink-0 text-slate-500">{label}</span><div className="min-w-0 text-right text-slate-700"><InlineDataverseField label={label}>{value || "—"}</InlineDataverseField></div></div>;
 }
 
 export function WarrantyDetails({ warranty: w, accountMap, hideCommentsAndLinks = false }) {
+  const { user } = useAuth();
   return (
     <div className="grid items-start gap-4 sm:grid-cols-3">
       <div className="space-y-1.5">
@@ -18,6 +20,10 @@ export function WarrantyDetails({ warranty: w, accountMap, hideCommentsAndLinks 
         <Row label="Services" value={w.services} />
         <Row label="Beneficiary" value={({ council: 'Council', als: 'ALS', operator: 'Operator', trust: 'Trust' })[w.beneficiary] || w.beneficiary} />
         <Row label="Format" value={w.format === "deed" ? "Deed" : w.format} />
+        {user?.role === 'bsm' && <>
+          <Row label="Category" value={({ contractor: 'Contractor', consultant: 'Consultant', other: 'Other' })[w.category] || w.category} />
+          <Row label="Warranty Status" value={WARRANTY_STATUS[w.warranty_status]?.label || w.warranty_status} />
+        </>}
       </div>
       <div className="space-y-1.5">
         <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Dates & approval</p>
