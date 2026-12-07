@@ -1,0 +1,39 @@
+{
+  "description": "Prevents first-time ALS Hub access with the retired personal email, including verified provider sign-ins.",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "retired_portal_admission",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "prevent_admission": {
+          "call": "calculate_field",
+          "with": {
+            "field": "response",
+            "value": {
+              "allow": false,
+              "reason": "This email is no longer used for ALS Hub. Sign in with your Alliance Leisure work email."
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Prevent first access",
+            "description": "Retired personal email"
+          }
+        }
+      }
+    ]
+  },
+  "name": "Prevent admission with retired portal email",
+  "trigger": {
+    "condition": "${ ((.trigger.data.email // \"\") | ascii_downcase) == \"jakesavage31@gmail.com\" }",
+    "config": {
+      "trigger_type": "hook",
+      "events": [],
+      "hook_type": "auth_before_admission"
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "description": "Prevents the retired personal email from creating a new ALS Hub account.",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "retired_portal_signup",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "prevent_signup": {
+          "call": "calculate_field",
+          "with": {
+            "field": "response",
+            "value": {
+              "allow": false,
+              "reason": "This email is no longer used for ALS Hub. Sign in with your Alliance Leisure work email."
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Prevent signup",
+            "description": "Retired personal email"
+          }
+        }
+      }
+    ]
+  },
+  "name": "Prevent signup with retired portal email",
+  "trigger": {
+    "condition": "${ ((.trigger.data.email // \"\") | ascii_downcase) == \"jakesavage31@gmail.com\" }",
+    "config": {
+      "trigger_type": "hook",
+      "events": [],
+      "hook_type": "auth_before_signup"
+    }
+  }
+}
