@@ -1,0 +1,87 @@
+{
+  "trigger": {
+    "condition": "${ .trigger.data.entity_name | IN(\"ProjectAction\", \"CRMTask\", \"CRMContactTask\", \"IEWorkItem\", \"CRMActivity\") }",
+    "config": {
+      "trigger_type": "hook",
+      "events": [],
+      "hook_type": "entity_before_write"
+    }
+  },
+  "description": "Stops new task assignments to the retired personal account without changing existing task history.",
+  "name": "Prevent assignment to retired portal account",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "retired_task_assignee",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "check_assignment": {
+          "switch": [
+            {
+              "when": "${ .trigger.data.entity_name != \"CRMActivity\" and .trigger.data.existing.owner_id != .trigger.data.proposed.owner_id and (.trigger.data.proposed.owner_id | IN(\"6ab62433a194f918c54c824a\", \"jakesavage31@gmail.com\")) }",
+              "then": "reject",
+              "x-base44": {
+                "title": "Task assigned to retired account"
+              }
+            },
+            {
+              "when": "${ .trigger.data.entity_name == \"ProjectAction\" and .trigger.data.existing.owner != .trigger.data.proposed.owner and .trigger.data.proposed.owner == \"jakesavage31@gmail.com\" }",
+              "then": "reject",
+              "x-base44": {
+                "title": "Retired email entered as owner"
+              }
+            },
+            {
+              "when": "${ .trigger.data.entity_name == \"CRMActivity\" and .trigger.data.existing.follow_up_owner_id != .trigger.data.proposed.follow_up_owner_id and (.trigger.data.proposed.follow_up_owner_id | IN(\"6ab62433a194f918c54c824a\", \"jakesavage31@gmail.com\")) }",
+              "then": "reject",
+              "x-base44": {
+                "title": "Follow-up assigned to retired account"
+              }
+            },
+            {
+              "when": "${ true }",
+              "then": "allow"
+            }
+          ],
+          "x-base44": {
+            "title": "Check the proposed assignee"
+          }
+        }
+      },
+      {
+        "reject": {
+          "call": "calculate_field",
+          "with": {
+            "field": "response",
+            "value": {
+              "allow": false,
+              "reason": "This personal account cannot receive tasks. Choose an active work account."
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Reject the assignment"
+          }
+        }
+      },
+      {
+        "allow": {
+          "call": "calculate_field",
+          "with": {
+            "field": "response",
+            "value": {
+              "allow": true
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Allow the change"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,6 +1,7 @@
 import {createClientFromRequest} from 'npm:@base44/sdk@0.8.52';
 import {withPortalUserNames} from '../../shared/portalUserNames.ts';
 import {portalUserSearch} from '../../shared/portalUserSearch.ts';
+import {portalDirectoryQuery,isPortalDirectoryUser} from '../../shared/portalDirectoryVisibility.ts';
 const hosts=['admin','director','bdm','bsm'];
 const staff=[...hosts,'regional_director','finance','project_manager'];
 const validId=value=>typeof value==='string' && /^[a-zA-Z0-9_-]{1,64}$/.test(value);
@@ -14,7 +15,7 @@ export default async function(req: Request): Promise<Response> {
    if(typeof input.search!=='string' || input.search.length>100 || !['host','attendee','assignee'].includes(input.kind))return Response.json({error:'Invalid staff search.'},{status:400});
    if(input.search.trim().length<2)return Response.json({people:[]});
    const db=base44.asServiceRole.entities;
-   const people=await withPortalUserNames(db,await db.User.filter({role:{$in:input.kind==='host' ? hosts : staff},...await portalUserSearch(db,input.search)},'full_name',20));
+   const people=await withPortalUserNames(db,await db.User.filter({...portalDirectoryQuery,role:{$in:input.kind==='host' ? hosts : staff},...await portalUserSearch(db,input.search)},'full_name',20));
    return Response.json({people:people.map(person=>({id:person.id,name:person.full_name || person.email,role:person.role}))});
   }
   if(input.action!=='save' || !validId(input.sessionId))return Response.json({error:'Invalid meeting operation.'},{status:400});
@@ -26,7 +27,8 @@ export default async function(req: Request): Promise<Response> {
   if(!Array.isArray(input.hostIds) || !input.hostIds.length || input.hostIds.length>10 || !Array.isArray(input.attendeeIds) || input.attendeeIds.length>50 || [...input.hostIds,...input.attendeeIds].some(id=>!validId(id)) || !input.hostIds.includes(session.owner_id))return Response.json({error:'Select up to 10 hosts and 50 attendees; the original organiser remains a host.'},{status:400});
   const ids=[...new Set([...input.hostIds,...input.attendeeIds])];
   const people=await Promise.all(ids.map(id=>base44.asServiceRole.entities.User.get(id)));
-  if(people.some(person=>!person || !staff.includes(person.role)) || people.some(person=>input.hostIds.includes(person.id) && !hosts.includes(person.role)))return Response.json({error:'Choose registered internal staff; hosts need meeting-host permissions.'},{status:400});
+  const existingIds = new Set([session.owner_id, ...(session.meeting_hosts || []).map(person=>person.id), ...(session.meeting_attendees || []).map(person=>person.id)]);
+  if(people.some(person=>!person || !staff.includes(person.role) || (!existingIds.has(person.id) && !isPortalDirectoryUser(person))) || people.some(person=>input.hostIds.includes(person.id) && !hosts.includes(person.role)))return Response.json({error:'Choose registered internal staff; hosts need meeting-host permissions.'},{status:400});
   const named=await withPortalUserNames(base44.asServiceRole.entities,people);
   const byId=new Map(named.map(person=>[person.id,{id:person.id,name:person.full_name}]));
   const values={meeting_hosts:[...new Set(input.hostIds)].map(id=>byId.get(id)),meeting_attendees:[...new Set(input.attendeeIds)].map(id=>byId.get(id)),meeting_member_ids:ids};

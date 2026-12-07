@@ -1,6 +1,7 @@
 import {text,internalRoles} from './allianceLayerAccess.ts';
 import {groupCreators,pulseGroupAccess,internalGroupMember} from './pulseGroupAccess.ts';
 import {withPortalUserNames} from './portalUserNames.ts';
+import {portalDirectoryQuery, retiredPortalUserId} from './portalDirectoryVisibility.ts';
 export async function managePulseGroups(base44,user,input) {
   const db=base44.asServiceRole.entities,action=input.action;
   if(action==='groups') {
@@ -15,7 +16,7 @@ export async function managePulseGroups(base44,user,input) {
     await pulseGroupAccess(base44,user,input.groupId,true);
     const offset=Number(input.offset || 0);
     if(!Number.isInteger(offset) || offset<0 || offset>10000) throw new Error('Invalid colleague page.');
-    const query={role:{$in:internalRoles}},search=text(input.search || '',80);
+    const query={...portalDirectoryQuery,role:{$in:internalRoles}},search=text(input.search || '',80);
     if(search) {
       const match={$regex:search.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),$options:'i'};
       const contacts=await db.Contact.filter({status:{$ne:'inactive'},$or:[{full_name:match},{first_name:match},{last_name:match}]},{limit:50,fields:['aad_id','email','email2','email3']});
@@ -49,6 +50,7 @@ export async function managePulseGroups(base44,user,input) {
     return {group:await db.AlliancePulseGroup.update(group.id,{member_ids:group.member_ids.filter(id=>id!==input.personId)})};
   }
   if(!['groupMemberAdd','groupOwner'].includes(action)) throw new Error('Unsupported group operation.');
+  if(input.personId===retiredPortalUserId) throw new Error('Choose an active colleague.');
   const person=await internalGroupMember(base44,input.personId),members=[...new Set([...group.member_ids,person.id])];
   if(members.length>200) throw new Error('This group has reached its 200-member limit.');
   return {group:await db.AlliancePulseGroup.update(group.id,{member_ids:members,...(action==='groupOwner' ? {owner_id:person.id} : {})})};

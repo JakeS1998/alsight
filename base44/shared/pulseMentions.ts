@@ -1,10 +1,11 @@
 import {internalRoles,text} from './allianceLayerAccess.ts';
 import {pulseGroupAccess} from './pulseGroupAccess.ts';
 import {withPortalUserNames} from './portalUserNames.ts';
+import {portalDirectoryQuery, isPortalDirectoryUser} from './portalDirectoryVisibility.ts';
 
 export async function mentionPeople(base44,user,input) {
   const search=text(input.search || '',80),group=input.groupId ? await pulseGroupAccess(base44,user,input.groupId) : null;
-  const query={role:{$in:internalRoles}};
+  const query={...portalDirectoryQuery,role:{$in:internalRoles}};
   if(group) query.id={$in:group.member_ids};
   const db=base44.asServiceRole.entities;
   if(search) {
@@ -28,7 +29,7 @@ export async function validateMentions(base44,value,group) {
   for(let index=0;index<ids.length;index+=5) {
     users.push(...await Promise.all(ids.slice(index,index+5).map(id=>base44.asServiceRole.entities.User.get(id))));
   }
-  if(users.some(person=>!person || !internalRoles.includes(person.role))) throw new Error('Choose an existing Alliance colleague.');
+  if(users.some(person=>!isPortalDirectoryUser(person) || !internalRoles.includes(person.role))) throw new Error('Choose an existing Alliance colleague.');
   const people=await withPortalUserNames(base44.asServiceRole.entities,users);
   return people.flatMap(person=>{
     const name=(person.full_name || 'Alliance colleague').trim().slice(0,200);

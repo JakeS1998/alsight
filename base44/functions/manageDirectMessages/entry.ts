@@ -1,5 +1,6 @@
 import {createClientFromRequest} from 'npm:@base44/sdk@0.8.52';
 import {withPortalUserNames} from '../../shared/portalUserNames.ts';
+import {retiredPortalEmail,isPortalDirectoryUser} from '../../shared/portalDirectoryVisibility.ts';
 export default async function(req) {
  try {
   const base44=createClientFromRequest(req),user=await base44.auth.me();
@@ -10,7 +11,7 @@ export default async function(req) {
    const search=input.search??'',offset=input.offset??0;
    if(typeof search!=='string'||search.length>100||!Number.isInteger(offset)||offset<0||offset>10000)return Response.json({error:'Invalid search.'},{status:400});
    const escaped=search.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-   const query={role:{$in:roles},email:{$ne:user.email},...(search?{$or:[{full_name:{$regex:escaped,$options:'i'}},{email:{$regex:escaped,$options:'i'}}]}:{})};
+   const query={role:{$in:roles},email:{$nin:[user.email,retiredPortalEmail]},...(search?{$or:[{full_name:{$regex:escaped,$options:'i'}},{email:{$regex:escaped,$options:'i'}}]}:{})};
    const rows=await db.User.filter(query,'full_name',31,offset),named=await withPortalUserNames(db,rows.slice(0,30));
    return Response.json({items:named.map(p=>({id:p.id,name:p.full_name||p.email})),has_more:rows.length>30,next_offset:offset+30});
   }
@@ -28,6 +29,7 @@ export default async function(req) {
    const result=await db.DirectMessage.updateMany({thread_key:threadKey,recipient_id:user.id,is_read:false},{$set:{is_read:true}});
    return Response.json({ok:true,has_more:result.has_more});
   }
+  if(!isPortalDirectoryUser(peer))return Response.json({error:'This account is no longer available as a recipient.'},{status:403});
   const body=typeof input.body==='string'?input.body.trim():'';
   if(!body||body.length>4000)return Response.json({error:'Enter a message of up to 4,000 characters.'},{status:400});
   if(await db.DirectMessage.count({sender_id:user.id,created_date:{$gte:new Date(Date.now()-60000).toISOString()}})>=30)return Response.json({error:'Please wait a moment before sending more messages.'},{status:429});
