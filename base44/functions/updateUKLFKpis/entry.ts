@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { reportProject } from '../../shared/uklfCompletion.ts';
-import {kpiYesNo,kpiMoney,kpiCounts,kpiText,validDate,derivedKpis,frameworkKpiCompletion} from '../../shared/frameworkKpiRules.ts';
+import {kpiYesNo,kpiMoney,kpiCounts,kpiText,validDate,derivedKpis,frameworkKpiCompletion,manualPopulationPrefix} from '../../shared/frameworkKpiRules.ts';
 import {researchFrameworkPopulation} from '../../shared/frameworkPopulation.ts';
 import {invalidateScopedRead} from '../../shared/scopedReadCache.ts';
 
@@ -14,7 +14,9 @@ export default async function(req: Request): Promise<Response> {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Sign in required' }, { status: 401 });
     if (!INTERNAL.includes(user.role)) return Response.json({ error: 'Internal team access required' }, { status: 403 });
-    const {reportId,kpis,action,frameworkContext=false}=await req.json();
+    const {reportId,kpis,action,frameworkContext=false,manualPopulation}=await req.json();
+    const manualNote=typeof manualPopulation?.basis==='string'?manualPopulation.basis.trim():'';
+    if(manualPopulation!==undefined && (action==='population' || frameworkContext || !Number.isInteger(manualPopulation?.count) || manualPopulation.count<0 || manualPopulation.count>100000000 || !manualNote || manualNote.length>1000-manualPopulationPrefix.length))return Response.json({error:'Enter a whole population count from 0 to 100,000,000 and a short source or calculation method.'},{status:400});
     if(typeof reportId!=='string' || !/^[a-f0-9]{24}$/i.test(reportId))return Response.json({error:'Invalid UKLF reference'},{status:400});
     if(frameworkContext && user.role!=='admin')return Response.json({error:'Framework administrator access required'},{status:403});
     // Read with the caller's permissions before the narrowly scoped privileged update.
@@ -42,6 +44,11 @@ export default async function(req: Request): Promise<Response> {
         changes[field]=value.trim();
       }
       if(changes.actual_completion_date && changes.actual_completion_date>new Date().toISOString().slice(0,10))return Response.json({error:'Actual completion cannot be in the future'},{status:400});
+      if(manualPopulation!==undefined){
+        if(!project)return Response.json({error:'Manual population entry requires a linked project.'},{status:400});
+        if(Number.isInteger(existing.population_impact) && existing.population_source_url && existing.population_source_year)return Response.json({error:'A sourced population figure is already recorded. Refresh the handover to see it.'},{status:409});
+        Object.assign(changes,{population_impact:manualPopulation.count,population_source_url:'',population_source_year:'',population_source_note:manualPopulationPrefix+manualNote});
+      }
     }
     const merged={...existing,...changes};Object.assign(changes,derivedKpis(merged));
     if(Number.isInteger(merged.riddor_incidents))changes.zero_riddor=merged.riddor_incidents===0 ? 'Y' : 'N';

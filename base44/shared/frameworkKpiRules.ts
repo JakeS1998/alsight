@@ -3,6 +3,8 @@ export const kpiMoney=['local_spend','local_spend_target','welsh_spend','welsh_s
 export const kpiCounts=['school_visits','school_visits_target','apprenticeships','apprenticeships_target','consultation_events','consultation_events_target','jobs_created','jobs_created_target','riddor_incidents','riddor_reporting_year'];
 export const kpiText=['pq_date','aa_signed','calloff_date','contractual_completion_date','actual_completion_date','local_spend_postcodes','welsh_spend_postcodes'];
 export const kpiReadFields=[...kpiYesNo,...kpiMoney,...kpiCounts,...kpiText,'time_category','cost_category','completion_delay_days','budget_variance_pct','population_impact','population_source_url','population_source_year','population_source_note','population_checked_at','kpis_complete'];
+export const manualPopulationPrefix='Manually entered: ';
+export const isManualPopulation=row=>!row.population_source_url && typeof row.population_source_note==='string' && row.population_source_note.startsWith(manualPopulationPrefix) && Boolean(row.population_source_note.slice(manualPopulationPrefix.length).trim());
 export const validDate=value=>typeof value==='string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value));
 export function derivedKpis(row) {
  const dated=validDate(row.contractual_completion_date) && validDate(row.actual_completion_date);
@@ -19,6 +21,6 @@ export function frameworkKpiCompletion(row) {
  for(const key of ['pq_date','aa_signed','calloff_date','contractual_completion_date','actual_completion_date'])if(!validDate(row[key]))missing.push(key.replaceAll('_',' '));
  if(validDate(row.actual_completion_date) && row.actual_completion_date>new Date().toISOString().slice(0,10))missing.push('Actual completion cannot be in the future');
  for(const key of ['local_spend_postcodes','welsh_spend_postcodes'])if(!String(row[key] || '').trim())missing.push(key.replaceAll('_',' '));
- if(!Number.isInteger(row.population_impact) || !row.population_source_url || !row.population_source_year)missing.push('ALICE Population Impact (10-mile radius)');
+ if(!Number.isInteger(row.population_impact) || row.population_impact<0 || !(isManualPopulation(row) || (row.population_source_url && row.population_source_year)))missing.push('Population Impact (10-mile radius)');
  return {complete:missing.length===0,missing};
 }

@@ -1,4 +1,4 @@
-import {kpiYesNo,kpiMoney,kpiCounts} from './frameworkKpiRules.ts';
+import {kpiYesNo,kpiMoney,kpiCounts,manualPopulationPrefix} from './frameworkKpiRules.ts';
 const start2026='2026-01-01',money=['local_spend','local_spend_target','welsh_spend','welsh_spend_target'],social=['school_visits','school_visits_target','apprenticeships','apprenticeships_target','consultation_events','consultation_events_target','jobs_created','jobs_created_target','population_impact'];
 export async function frameworkKpiSummary(source,scope,year) {
  const periods=[{key:'cumulative',label:'2026 onwards',start:start2026,end:`${new Date().getFullYear()+1}-01-01`},{key:'annual',label:String(year),start:`${year}-01-01`,end:`${year+1}-01-01`}];
@@ -16,7 +16,7 @@ export async function frameworkKpiSummary(source,scope,year) {
  }
 
  taskEntries.push(['coverage',()=>source.count(q({kpis_complete:true}))]);
- taskEntries.push(['populationCoverage',()=>source.count(q({population_impact:{$gte:0},population_source_url:{$gt:''}}))]);
+ taskEntries.push(['populationCoverage',()=>source.count(q({population_impact:{$gte:0}},{$or:[{population_source_url:{$gt:''}},{population_source_url:'',population_source_note:{$regex:`^${manualPopulationPrefix}.`}}]}))]);
  // Full-portfolio social totals, including projects still in delivery, are computed on the server.
  taskEntries.push(['socialTotals',()=>source.aggregate({query:scope,sum:[...money,...social]})]);
  taskEntries.push(['total',()=>source.count(scope)]);
