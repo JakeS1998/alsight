@@ -1,6 +1,6 @@
 import React from 'react';
 import KpiIllustration from '@/components/metrics/KpiIllustration';
-import { Link } from 'react-router-dom';
+import TodayTaskLink from '@/components/adaptive/TodayTaskLink';
 import { ArrowUpRight } from 'lucide-react';
 import AttentionDeadlineFilter from '@/components/adaptive/AttentionDeadlineFilter';
 import {attentionRows,attentionWindow,deadlineFilters,deadlineStyles,attentionDeadline} from '@/components/adaptive/attentionDeadlines';
@@ -18,7 +18,7 @@ export default function AdaptiveAttentionMetric({ data, actions, onSelect, deadl
         const projectName = item.project?.name || (item.project_id && data.projects?.find(project => project.id === item.project_id || project.dataverse_id === item.project_id)?.name);
         const to = item.taskEntity === 'ProjectAction' ? `${item.to}&stage=6&phase=works` : item.to;
         return <li key={item.key}>
-          <Link to={to} className={`at-attention-item ${deadlineStyles[item.deadlineStatus]}`} style={{paddingInline:'0.75rem'}}>
+          <TodayTaskLink item={item} to={to} className={`at-attention-item w-full ${deadlineStyles[item.deadlineStatus]}`} style={{paddingInline:'0.75rem'}}>
             <span className="min-w-0">
               {projectName && projectName !== item.title && <span className="at-attention-project">{projectName}</span>}
               <span className="at-attention-title">{item.title}</span>
@@ -26,7 +26,7 @@ export default function AdaptiveAttentionMetric({ data, actions, onSelect, deadl
               {item.detail && <span className="at-attention-detail">{item.detail}</span>}
               <span className="at-attention-source">{item.attentionKind ? `${item.attentionKind} · ` : ''}{item.label || 'Review source'}</span>
             </span><ArrowUpRight size={16} aria-hidden="true" className="mt-1 shrink-0"/>
-          </Link>
+          </TodayTaskLink>
         </li>;
       })}
     </ul>}

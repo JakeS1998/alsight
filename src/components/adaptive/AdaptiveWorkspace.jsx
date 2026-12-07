@@ -20,14 +20,16 @@ import AdaptiveCommandBar from '@/components/adaptive/AdaptiveCommandBar';
 import AdaptiveFocusNav from '@/components/adaptive/AdaptiveFocusNav';
 import AdaptiveMetrics from '@/components/adaptive/AdaptiveMetrics';
 import AdaptiveWorkspaceSkeleton from '@/components/adaptive/AdaptiveWorkspaceSkeleton';
+import { TodayTaskContext } from '@/components/adaptive/TodayTaskLink';
+import TodayTaskDialog from '@/components/adaptive/TodayTaskDialog';
 
 export default function AdaptiveWorkspace({user}) {
- const [commandFeedback,setCommandFeedback]=useState(''),[metricView,setMetricView]=useState(null);
+ const [commandFeedback,setCommandFeedback]=useState(''),[metricView,setMetricView]=useState(null),[taskSelection,setTaskSelection]=useState(null);
  const {settings}=useWellbeing(),now=useAdaptiveClock(),prefs=useAdaptivePreferences(user.id),query=useAdaptiveToday(user,prefs,now),context=roleContext(user),focus=focuses.includes(prefs.config.focus)?prefs.config.focus:focuses[0],time=timeState(now,query.calendar,settings.hours);
  useWellbeingAnchor(!!query.data);
  const [deadlineFilter,setDeadlineFilter]=React.useState('all');
  const data=query.data,ranked=timeRank(rankActions(data?.actions||[],context,focus,time.day),time),actions=ranked.filter(a=>!prefs.config.dismissed.includes(a.key)),records=homepageEvidence(actions,data,query.calendar),intelligence=useAdaptiveIntelligence(records,time);
- return <div className="adaptive-today"><div className="at-container">
+ return <TodayTaskContext.Provider value={setTaskSelection}><div className="adaptive-today"><div className="at-container">
   <AdaptiveTodayHero title={`${time.greeting}, ${user.full_name?.trim().split(' ')[0]||'there'}.`}>
    <DailyBriefing user={user} time={time}/>
    <AdaptiveCommandBar intelligence={intelligence} hasRecords={!!records.length} prefs={prefs} context={context} onFeedback={setCommandFeedback}/>
@@ -45,5 +47,6 @@ export default function AdaptiveWorkspace({user}) {
    <footer className="at-experiment-footer"><span>ALS Hub · Your workspace</span><details><summary>About this workspace</summary><p>Project intelligence covers up to 30 recent accessible active projects; insurance uses their recorded supplier links. KPI calculations are unchanged. The attention total adds source-category counts, not unique projects or equally urgent actions. Presentation now prioritises recorded responsibility; a deadline alone does not establish urgency. No sample data.</p></details><span>Updated {new Date(data.refreshedAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span></footer>
   </>}
   </>}
- </div></div>;
+  {taskSelection && <TodayTaskDialog key={taskSelection.item.key} selection={taskSelection} userId={user.id} onClose={()=>setTaskSelection(null)} onComplete={query.complete}/>}
+ </div></div></TodayTaskContext.Provider>;
 }
