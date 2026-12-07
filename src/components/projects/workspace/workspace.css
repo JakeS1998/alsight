@@ -1,3 +1,10 @@
+.meeting-mode-banner {
+ position:sticky;
+ top:var(--portal-header-height, 64px);
+ z-index:30;
+ max-height:calc((100dvh - var(--portal-header-height, 64px)) / 2);
+ overflow-y:auto;
+}
 .project-operations { display:grid; gap:16px; align-items:start; }
 .project-operations-list { border:1px solid hsl(var(--border)); background:hsl(var(--card)); border-radius:var(--panel-radius); overflow:auto; max-height:420px; overscroll-behavior:contain; }
 .project-operations-detail { border:1px solid hsl(var(--border)); background:hsl(var(--card)); border-radius:var(--panel-radius); overflow:auto; min-height:460px; }
@@ -20,6 +27,13 @@
  .project-operations-detail { position:sticky; top:calc(var(--portal-header-height) + 16px); height:calc(100dvh - var(--portal-header-height) - 235px); min-height:440px; }
  .project-operations-detail .leaflet-container { height:calc(100dvh - var(--portal-header-height) - 310px); min-height:365px; }
  .project-operations-detail[aria-label="Project map"] { display:flex; flex-direction:column; overflow:hidden; }
+ .meeting-mode-banner + .project-operations :is(.project-operations-list, .project-operations-detail) {
+  height:min(max(440px, calc(100dvh - var(--portal-header-height) - 235px)), calc(100dvh - var(--portal-header-height) - var(--meeting-banner-height, 0px) - 28px));
+  min-height:0;
+ }
+ .meeting-mode-banner + .project-operations .project-operations-detail {
+  top:calc(var(--portal-header-height) + var(--meeting-banner-height, 0px) + 12px);
+ }
  .project-operations-detail[aria-label="Project map"] > .project-map-view { display:flex; flex:1; flex-direction:column; min-height:0; }
  .project-operations-detail[aria-label="Project map"] .project-browser-map { display:flex; flex:1; flex-direction:column; min-height:0; border:0; border-radius:0; }
  .project-operations-detail[aria-label="Project map"] .leaflet-container { flex:1; height:100%; min-height:0; }
