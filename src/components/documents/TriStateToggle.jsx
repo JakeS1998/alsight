@@ -47,7 +47,7 @@ export function ChecklistGrid({ items, data, hideComments = false }) {
               <span className="text-xs font-semibold text-slate-700">{item.label}</span>
               <InlineDataverseField field={item.key} label={item.label}><TriStateDisplay value={value} /></InlineDataverseField>
             </div>
-            {!hideComments && item.commentsKey && <InlineDataverseField field={item.commentsKey} label={`${item.label} comments`}><p className="mt-1.5 text-xs text-slate-500 line-clamp-2">{comments || '—'}</p></InlineDataverseField>}
+            {!hideComments && item.commentsKey && <InlineDataverseField field={item.commentsKey} label={`${item.label} comments`}><p className="mt-1.5 whitespace-pre-wrap break-words text-xs text-slate-500">{comments || '—'}</p></InlineDataverseField>}
           </div>
         );
       })}
