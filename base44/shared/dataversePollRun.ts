@@ -36,6 +36,9 @@ export async function pollDataverse(base44, config, input) {
       return { continue: !completed, cycle_token: cycle, table: table || null, processed: checkpoint?.processed || 0, counts: checkpoint?.last_batch || {} };
     } catch (error) {
       if(error.code==='CONTINGENCY_SYNC_PAUSED')return {continue:false,paused:true};
+      const rateLimited = Number(error?.response?.status || error?.status) === 429 || /rate limit exceeded|too many requests/i.test(String(error?.message));
+      // The continuation workflow retries this same ticket once after a full rate window.
+      if(rateLimited && input.begin !== true && input.retry_rate_limit === true) return {continue:false,rate_limited:true};
       await db.update(state.id, { status: 'error', error: String(error.message || 'Automatic Dataverse sync failed.').slice(0, 1000), last_activity: new Date().toISOString() });
       throw error;
     }

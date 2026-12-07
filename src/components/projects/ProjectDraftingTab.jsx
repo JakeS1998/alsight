@@ -157,7 +157,7 @@ export function ProjectDraftingTab({ project, legalDocs, dmas, jcts, accountMap,
                         (doc.document_type === "access_agreement" && !psoStatus.aa) ||
                         (["additional_works", "Access Agreement Variation", "AA/EA Variation"].includes(doc.document_type) && !psoStatus.aa_variations)
                       );
-                      return <LegalDocumentCard key={doc.id} doc={doc} projectName={project.name} projectNumber={project.project_number} accountName={accountMap[doc.account_id]?.name} psoOutstanding={psoOutstanding} hideFinancials={pmView} />;
+                      return <LegalDocumentCard key={doc.id} doc={doc} projectName={project.name} projectNumber={project.project_number} accountMap={accountMap} psoOutstanding={psoOutstanding} hideFinancials={pmView} />;
                     })}
                   {stage.kind === "dma" && docs.map((doc) => <DMACard key={doc.id} doc={doc} projectName={project.name} projectNumber={project.project_number} psoOutstanding={!!doc.drafted_date && !psoStatus.dma} />)}
                   {stage.kind === "jct" &&

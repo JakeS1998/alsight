@@ -5,14 +5,15 @@ import LoiExpiryDetails from '@/components/documents/LoiExpiryDetails';
 import DataverseRecordEdit from '@/components/dataverse/DataverseRecordEdit';
 import useEditableRecord from '@/components/dataverse/useEditableRecord';
 import InlineDataverseField from '@/components/dataverse/InlineDataverseField';
-import { DOCUMENT_TYPE, formatDate } from "@/lib/portal";
+import { DOCUMENT_TYPE, RIBA_STAGE, formatDate } from "@/lib/portal";
 import { legalDocumentName } from "@/components/documents/documentNames";
 import { DocTypeBadge, ExecutedBadge } from "@/components/StatusBadge";
 import { ProgressTracker, getLegalDocSteps } from "@/components/documents/ProgressTracker";
 import { ChevronDown, ChevronRight, Download, ExternalLink, FileText, AlertCircle } from "lucide-react";
 
-export function LegalDocumentCard({ doc: sourceDoc, projectName, projectNumber, accountName, psoOutstanding, hideCommentsAndLinks = false, hideFinancials = false }) {
+export function LegalDocumentCard({ doc: sourceDoc, projectName, projectNumber, accountMap = {}, psoOutstanding, hideCommentsAndLinks = false, hideFinancials = false }) {
   const [doc, setDoc] = useEditableRecord(sourceDoc);
+  const accountName = (accountMap[doc.account_id] || accountMap[doc.account_id?.toLowerCase()])?.name;
   const [open, setOpen] = useState(false);
   const steps = getLegalDocSteps(doc);
   const typeCfg = doc.document_type === 'access_agreement' ? { label: agreementNames(projectNumber).access } : DOCUMENT_TYPE[doc.document_type] || { label: doc.document_type };
@@ -51,6 +52,8 @@ export function LegalDocumentCard({ doc: sourceDoc, projectName, projectNumber, 
             <DetailColumn title="Document & Execution">
               <DetailRow label="Document ID" value={doc.document_id} />
               <DetailRow label="Type" value={typeCfg.label} />
+              <DetailRow label="RIBA Stage" value={RIBA_STAGE[doc.riba_stage]?.label || doc.riba_stage} />
+              <DetailRow label="Linked Account" field="account_id" value={accountName || (doc.account_id ? 'Account unavailable' : null)} />
               <DetailRow label="Executed" value={<ExecutedBadge status={doc.executed} />} />
               <DetailRow label="Date of Execution" value={formatDate(doc.date_of_execution)} />
               <DetailRow label="Signing Target" value={formatDate(doc.signing_target_date)} />
@@ -91,11 +94,11 @@ function DetailColumn({ title, children }) {
     </div>
   );
 }
-function DetailRow({ label, value }) {
+function DetailRow({ label, field, value }) {
   return (
     <div className="flex justify-between gap-2 text-xs">
       <span className="text-slate-500 shrink-0">{label}</span>
-      <div className="min-w-0 text-slate-700 text-right"><InlineDataverseField label={label}>{value || "—"}</InlineDataverseField></div>
+      <div className="min-w-0 text-slate-700 text-right"><InlineDataverseField field={field} label={label}>{value || "—"}</InlineDataverseField></div>
     </div>
   );
 }

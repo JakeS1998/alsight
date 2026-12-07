@@ -37,13 +37,60 @@
             "args": {
               "action": "poll",
               "cycle_token": "${ .trigger.data.cycle_token }",
+              "dispatch_token": "${ .trigger.data.dispatch_token }",
+              "retry_rate_limit": true
+            }
+          },
+          "then": "check_rate_limit",
+          "x-base44": {
+            "title": "Check next Dataverse batch",
+            "description": "Up to 50 records; reuse existing review safeguards"
+          }
+        }
+      },
+      {
+        "check_rate_limit": {
+          "switch": [
+            {
+              "when": "${ .next_batch.rate_limited == true }",
+              "then": "wait_for_rate_limit",
+              "x-base44": {
+                "title": "Rate limited"
+              }
+            },
+            {
+              "when": "${ true }",
+              "then": "end"
+            }
+          ],
+          "x-base44": {
+            "title": "Check batch result"
+          }
+        }
+      },
+      {
+        "wait_for_rate_limit": {
+          "wait": "PT65S",
+          "then": "retry_batch",
+          "x-base44": {
+            "title": "Wait for the request limit to reset"
+          }
+        }
+      },
+      {
+        "retry_batch": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "manageDataverseFlow",
+            "args": {
+              "action": "poll",
+              "cycle_token": "${ .trigger.data.cycle_token }",
               "dispatch_token": "${ .trigger.data.dispatch_token }"
             }
           },
           "then": "end",
           "x-base44": {
-            "title": "Check next Dataverse batch",
-            "description": "Up to 50 records; reuse existing review safeguards"
+            "title": "Retry the same Dataverse batch"
           }
         }
       }

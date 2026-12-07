@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from '@/lib/AuthContext';
 import { listAll } from "@/components/data/loadAll";
-import { DOCUMENT_TYPE, formatDate } from "@/lib/portal";
+import { DOCUMENT_TYPE, RIBA_STAGE } from "@/lib/portal";
 import { legalDocumentName } from "@/components/documents/documentNames";
 import { DocTypeBadge, ExecutedBadge } from "@/components/StatusBadge";
 import { FileText, ExternalLink, Filter } from "lucide-react";
@@ -44,7 +44,7 @@ export default function LegalDocuments() {
   const projectMap = {};
   projects.forEach((p) => { projectMap[p.id] = p; if (p.dataverse_id) projectMap[p.dataverse_id] = p; });
   const accountMap = {};
-  accounts.forEach((a) => { if (a.dataverse_id) accountMap[a.dataverse_id] = a; });
+  accounts.forEach((a) => { accountMap[a.id] = a; if (a.dataverse_id) accountMap[a.dataverse_id.toLowerCase()] = a; });
 
   const filtered = typeFilter === "all" ? docs : docs.filter((d) => d.document_type === typeFilter);
   const types = Object.keys(DOCUMENT_TYPE).filter((t) => t !== "other" && docs.some((d) => d.document_type === t));
@@ -79,11 +79,12 @@ export default function LegalDocuments() {
         <div className="portal-card-grid">
           {filtered.map((d) => {
             const project = projectMap[d.project_id];
+            const linkedAccount = accountMap[d.account_id?.toLowerCase()];
             return (
               <div key={d.id} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5">
                 <div className="mb-3 flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-slate-900">{legalDocumentName(d, project?.name, accountMap[d.account_id]?.name, project?.project_number)}</p>
+                    <p className="text-sm font-semibold text-slate-900">{legalDocumentName(d, project?.name, linkedAccount?.name, project?.project_number)}</p>
                     <div className="mt-1"><DocTypeBadge type={d.document_type} projectNumber={project?.project_number} /></div>
                   </div>
                   {d.executed ? <ExecutedBadge status={d.executed} /> : <DMAFieldValue value={null} />}
@@ -96,6 +97,8 @@ export default function LegalDocuments() {
                       ) : <DMAFieldValue value={null} />}
                     </dd>
                   </div>
+                  <div className="flex justify-between gap-2"><dt>RIBA Stage</dt><dd className="text-right text-slate-700"><DMAFieldValue value={RIBA_STAGE[d.riba_stage]?.label || d.riba_stage} /></dd></div>
+                  <div className="flex justify-between gap-2"><dt className="shrink-0">Linked Account</dt><dd className="min-w-0 break-words text-right text-slate-700">{linkedAccount?.name ? <Link to={`/accounts/${linkedAccount.id}`} className="text-blue-600 hover:underline">{linkedAccount.name}</Link> : <DMAFieldValue value={d.account_id ? 'Account unavailable' : null} />}</dd></div>
                   <div className="flex justify-between"><dt>Drafted</dt><dd className="text-slate-700"><DMAFieldValue value={d.drafted_date} date /></dd></div>
                   <div className="flex justify-between"><dt>Approval</dt><dd className="text-slate-700"><DMAFieldValue value={d.approval_status} /></dd></div>
                   <div className="flex justify-between"><dt>Execution</dt><dd className="text-slate-700"><DMAFieldValue value={d.date_of_execution} date /></dd></div>
