@@ -42,13 +42,13 @@ export default function PortalHeader() {
   useStickyHeight(headerRef, '--portal-header-height');
   const { user, logout } = useAuth();
   const location = useLocation();
-  const isContingency = location.pathname === '/contingency' || location.pathname.startsWith('/contingency/');
+  const contingencyMenu = useContingencyMenu(user);
+  const isContingency = contingencyMenu.visible && (location.pathname === '/contingency' || location.pathname.startsWith('/contingency/'));
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const role = user?.role || 'client';
   const approvalAccess = useApprovalAccess();
   const approvalSummary = useApprovalSummary();
-  const contingencyMenu = useContingencyMenu(user);
   const items = NAV_ITEMS.filter(item => !['/account','/contacts','/help'].includes(item.path) && (item.path==='/contingency'?contingencyMenu.visible:canViewPage(user,workspaceForPath(item.path,user),approvalAccess.enabled)));
   const signOut = () => { setMenuOpen(false); logout(false); navigate('/login'); };
   const primaryItems = mobileNavigationItems(user);

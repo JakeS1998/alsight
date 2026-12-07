@@ -22,7 +22,8 @@ export async function lease(b,work){const E=b.asServiceRole.entities.COConfig,c=
 export async function audit(b,u,action,details={},i='',key=''){return b.asServiceRole.entities.COAudit.create({actor_id:u.id,actor_name:u.full_name||u.email,action,occurred_at:now(),incident_id:i,transaction_key:key,details});}
 export function object(value,max=60000){if(!value||typeof value!=='object'||Array.isArray(value)||JSON.stringify(value).length>max)fail('Invalid or oversized values.');return value;}
 export function ready(c){return tests.every(k=>c.acceptance?.[k]?.passed&&c.acceptance[k].evidence?.length>=10);}
-export function active(i){if(!i||!['active','recovering'].includes(i.status))fail('An active contingency incident is required for this operation.',403);}
+export const isActiveIncident=i=>['active','recovering'].includes(i?.status);
+export function active(i){if(!isActiveIncident(i))fail('An active contingency incident is required for this operation.',403);}
 export async function sha(bytes){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(v=>v.toString(16).padStart(2,'0')).join('');}
 export const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export function safeError(e){return String(e.message||'Operation failed.').replace(/Bearer\s+\S+/gi,'[redacted]').slice(0,350);}
