@@ -29,7 +29,7 @@ export default async function(req) {
     if (req.method !== 'POST') return Response.json({ error: 'Method not allowed.' }, { status: 405 });
     const raw = await req.text();
     if (raw.length > 40000) return Response.json({ error: 'Request too large.' }, { status: 400 });
-    const input = JSON.parse(raw), adminActions = ['confirmJake', 'checkShared', 'discover', 'inspect', 'mapping', 'preview', 'sync', 'poll', 'relationships', 'cleanDMA', 'backfillContactAccounts', 'reviews', 'reviewDetails', 'reviewTargets', 'decideReview'];
+    const input = JSON.parse(raw), adminActions = ['confirmJake', 'checkShared', 'discover', 'inspect', 'mapping', 'preview', 'sync', 'poll', 'relationships', 'cleanDMA', 'backfillContactAccounts', 'documentSyncAudit', 'reviews', 'reviewDetails', 'reviewTargets', 'decideReview'];
     if (!['status', 'load', 'save', 'lookup', 'createProject', 'createContact', ...adminActions].includes(input.action)) return Response.json({ error: 'Invalid operation.' }, { status: 400 });
     if (adminActions.includes(input.action) && user.role !== 'admin') return Response.json({ error: 'Administrator access required.' }, { status: 403 });
     if(['poll','sync'].includes(input.action)){const paused=await microsoftSyncPause(base44);if(paused)return Response.json(paused);}
@@ -45,6 +45,12 @@ export default async function(req) {
       return Response.json({ writeFields: Object.fromEntries(Object.entries(flowSpecs).map(([key, spec]) => [key, spec.writeRoles.includes(user.role) ? roleFlowMappings(key, config?.tables?.[key]?.mappings || [],user.role).filter(m => m.write).map(m => m.local) : []])), configured: Boolean(config?.source_connection_id), ...(user.role === 'admin' ? { config, specs: flowSpecs, pollState } : { tables: Object.fromEntries(Object.entries(flowSpecs).map(([key, spec]) => [key, { label: spec.label, enabled: Boolean(roleFlowMappings(key, config?.tables?.[key]?.mappings || [],user.role).some(m => m.write)), canWrite: spec.writeRoles.includes(user.role) }])) }) });
     }
     if (input.action === 'poll') return Response.json(await pollDataverse(base44, config, input));
+    if (input.action === 'documentSyncAudit') {
+      const { auditDocumentSync, auditDocumentPresence } = await import('../../shared/dataverseDocumentAudit.ts');
+      if (input.cursor != null && (typeof input.cursor !== 'string' || input.cursor.length > 4000)) return Response.json({error:'Invalid document audit page.'},{status:400});
+      const context = await sharedFlowContext(base44, config);
+      return Response.json(input.table ? await auditDocumentPresence(base44, context, config, input.table, input.cursor) : await auditDocumentSync(base44, context, config));
+    }
     if (input.action === 'relationships') return Response.json(await configureFlowRelationships(base44, await sharedFlowContext(base44, config), config));
     if (input.action === 'confirmJake') {
       const values = await confirmJake(base44, user);

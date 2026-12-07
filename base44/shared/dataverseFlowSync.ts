@@ -4,6 +4,7 @@ import { flowSelection } from './dataverseFlowValues.ts';
 import { prepareFlowBatch } from './dataverseFlowBatchReview.ts';
 import { applyFlowUpdates } from './dataverseFlowApply.ts';
 import {assertMicrosoftSync} from './coMicrosoftPause.ts';
+import {documentSyncPreference, trackDocumentChanges} from './dataverseDocumentDelta.ts';
 export async function syncFlowBatch(base44, context, table, config, restart) {
   await assertMicrosoftSync(base44);
   const settings = config.tables?.[table], spec = flowSpecs[table];
@@ -12,7 +13,7 @@ export async function syncFlowBatch(base44, context, table, config, restart) {
   const path = !restart && settings.cursor ? settings.cursor : `${settings.entitySet}?$select=${select}&$orderby=${settings.primaryId}`;
   const parsed = new URL(path, `${context.environment}/api/data/v9.2/`);
   if (parsed.pathname !== `/api/data/v9.2/${settings.entitySet}`) throw new Error('Invalid synchronisation cursor. Start again.');
-  const data = await flowRequest(context.environment, context.token, path, { headers: { Prefer: 'odata.maxpagesize=50' } });
+  const data = await flowRequest(context.environment, context.token, path, { headers: { Prefer: `odata.maxpagesize=50${trackDocumentChanges(table) ? `,${documentSyncPreference}` : ''}` } });
   if (!Array.isArray(data.value) || data.value.length > 50) throw new Error('Dataverse returned an unexpectedly large batch.');
   if (data.value.some(row => !isGuid(row[settings.primaryId]))) throw new Error('Dataverse returned an invalid record identity.');
   const { updates, counts, appliedReviews } = await prepareFlowBatch(base44, context, table, settings, data.value);

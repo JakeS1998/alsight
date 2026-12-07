@@ -8,6 +8,7 @@ import { skipPlaceholderContacts } from './dataverseContactSkips.ts';
 import { resolveInsuranceReferences } from './supplierInsuranceReferences.ts';
 import { resolveCommissionReferences } from './commissionReferences.ts';
 export async function prepareFlowBatch(base44, context, table, settings, rows, skipUnchanged = false) {
+  if (!rows.length) return {updates:[], appliedReviews:[], counts:{created:0, updated:0, pending:0, unmatched:0, rejected:0, errors:0}};
   const contactSkips = await skipPlaceholderContacts(base44, context, table, settings, rows);
   rows = contactSkips.rows;
   const spec = flowSpecs[table], scope = reviewScope(context, table, settings), identity = spec.identityField || 'dataverse_id';

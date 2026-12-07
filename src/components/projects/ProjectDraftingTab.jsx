@@ -18,7 +18,7 @@ import {
 // PQ → AA → Pre-Construction appointments → DMA → LOI (when present) → JCT (+ catch-all at end)
 const STAGES = [
   { key: "pq", label: "Project Questionnaire", icon: FileSearch, kind: "pq" },
-  { key: "aa", label: "Access Agreement", icon: FileCheck, kind: "legal", docTypes: ["access_agreement", "Access Agreement Variation"] },
+  { key: "aa", label: "Access Agreement", icon: FileCheck, kind: "legal", docTypes: ["access_agreement", "Access Agreement Variation", "AA/EA Variation"] },
   { key: "precon", label: "Pre-Construction", icon: UserCheck, kind: "legal", docTypes: ["appointment_pm", "appointment_pd_cdm", "appointment_architect", "appointment_pd_br", "pcsa", "additional_works"] },
   { key: "riba4", label: "RIBA 4 report", icon: FileCheck, kind: "report" },
   { key: "dma", label: "Development Management Agreement", icon: FileCheck, kind: "dma" },
@@ -30,7 +30,7 @@ const STAGES = [
 ];
 
 const PM_STAGES = [
-  { key: "aa", label: "Access Agreement", icon: FileCheck, kind: "legal", docTypes: ["access_agreement", "Access Agreement Variation"] },
+  { key: "aa", label: "Access Agreement", icon: FileCheck, kind: "legal", docTypes: ["access_agreement", "Access Agreement Variation", "AA/EA Variation"] },
   { key: "pcsa", label: "Pre-Construction Services Agreement", icon: UserCheck, kind: "legal", docTypes: ["pcsa"] },
   { key: "riba4", label: "RIBA 4 report", icon: FileCheck, kind: "report" },
   { key: "dma", label: "Development Management Agreement", icon: FileCheck, kind: "dma" },
@@ -113,6 +113,9 @@ export function ProjectDraftingTab({ project, legalDocs, dmas, jcts, accountMap,
           docs = preConstructionDocs;
         } else if (stage.key === 'loi') {
           docs = loiDocs;
+        } else if (stage.key === 'additional') {
+          const staged = new Set(stages.flatMap(item => item === stage ? [] : item.docTypes || []));
+          docs = Object.entries(docByType).flatMap(([type, items]) => staged.has(type) ? [] : items);
         } else if (stage.kind === "legal") {
           (stage.docTypes || []).forEach((t) => {
             if (docByType[t]) docs = docs.concat(docByType[t]);
@@ -152,7 +155,7 @@ export function ProjectDraftingTab({ project, legalDocs, dmas, jcts, accountMap,
                     docs.map((doc) => {
                       const psoOutstanding = !!doc.drafted_date && (
                         (doc.document_type === "access_agreement" && !psoStatus.aa) ||
-                        (["additional_works", "Access Agreement Variation"].includes(doc.document_type) && !psoStatus.aa_variations)
+                        (["additional_works", "Access Agreement Variation", "AA/EA Variation"].includes(doc.document_type) && !psoStatus.aa_variations)
                       );
                       return <LegalDocumentCard key={doc.id} doc={doc} projectName={project.name} projectNumber={project.project_number} accountName={accountMap[doc.account_id]?.name} psoOutstanding={psoOutstanding} hideFinancials={pmView} />;
                     })}

@@ -17,7 +17,10 @@ export async function pollDataverse(base44, config, input) {
       if (input.begin === true) {
         if (state.status === 'running' && Date.parse(state.last_activity) > Date.now() - 360000) return { continue: false, skipped: 'The previous automatic pass is still running.' };
         if (!config?.source_connection_id) throw new Error('Confirm Jake’s shared Dataverse account before automatic checks can run.');
-        cycle = crypto.randomUUID(); remaining = configured;
+        cycle = crypto.randomUUID();
+        // Resume interrupted work first, without losing tables already due for this pass.
+        const unfinished = ['running','error'].includes(state.status) ? remaining.filter(table => configured.includes(table)) : [];
+        remaining = [...new Set([...unfinished, ...configured])];
         await db.update(state.id, { cycle_token: cycle, remaining_tables: remaining, status: 'running', error: '', last_activity: new Date().toISOString() });
       } else if (cycle !== input.cycle_token || state.dispatch_token !== input.dispatch_token || state.status !== 'running') return { continue: false, skipped: 'This automatic continuation has already been consumed.' };
       const table = remaining[0], settings = config?.tables?.[table];
@@ -27,7 +30,7 @@ export async function pollDataverse(base44, config, input) {
         checkpoint = await pollFlowBatch(base44, context, table, settings, tables[table]);
         tables = { ...tables, [table]: checkpoint };
       }
-      if (!checkpoint?.cursor) remaining = remaining.slice(1);
+      remaining = [...remaining.slice(1), ...(checkpoint?.cursor ? [table] : [])];
       const completed = !remaining.length, now = new Date().toISOString();
       await db.update(state.id, { tables, remaining_tables: remaining, dispatch_token: completed ? '' : crypto.randomUUID(), last_activity: now, error: '', status: completed ? 'completed' : 'running', ...(completed ? { last_completed_at: now } : {}) });
       return { continue: !completed, cycle_token: cycle, table: table || null, processed: checkpoint?.processed || 0, counts: checkpoint?.last_batch || {} };

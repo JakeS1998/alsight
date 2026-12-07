@@ -10,8 +10,11 @@ export function mappedFlowValues(table, settings, row) {
     if (settings.columnPlans?.[m.local] === 'base44_only') continue;
     let value = row[m.queryName || m.source] ?? null;
     if (value !== null && m.values) {
-      if (!Object.prototype.hasOwnProperty.call(m.values, String(value))) throw new Error(`Unmapped Dataverse choice for ${m.local}. Review this field's option mapping.`);
-      value = m.values[String(value)];
+      const flexible = (table === 'documents' && m.local === 'document_type') || (table === 'warranties' && m.local === 'warranty_status');
+      const label = row[`${m.queryName || m.source}@OData.Community.Display.V1.FormattedValue`];
+      if (Object.hasOwn(m.values, String(value))) value = m.values[String(value)];
+      else if (flexible && typeof label === 'string' && label.trim() && label.length <= 200) value = label.trim();
+      else throw new Error(`Unmapped Dataverse choice for ${m.local}. Review this field's option mapping.`);
     }
     const targetType = spec.fields[m.local];
     const numeric = ['Money', 'Decimal', 'Double', 'Integer', 'BigInt'].includes(targetType);
