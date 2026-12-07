@@ -6,6 +6,7 @@ import useEditableRecord from '@/components/dataverse/useEditableRecord';
 import { WarrantyStatusBadge, WarrantyCategoryBadge } from "@/components/StatusBadge";
 import { ProgressTracker, getWarrantySteps } from "@/components/documents/ProgressTracker";
 import { WarrantyDetails } from "@/components/documents/WarrantyDetails";
+import DeleteWarrantyButton from '@/components/documents/DeleteWarrantyButton';
 import { ChevronDown, ChevronRight, ShieldCheck } from "lucide-react";
 
 export function WarrantyCard({ warranty: sourceWarranty, accountMap, hideCommentsAndLinks = false }) {
@@ -37,6 +38,7 @@ export function WarrantyCard({ warranty: sourceWarranty, accountMap, hideComment
           <ProgressTracker steps={getWarrantySteps(warranty)} />
           <WarrantyDetails warranty={warranty} accountMap={accountMap} hideCommentsAndLinks={hideCommentsAndLinks} />
           </DataverseRecordEdit>
+          {!hideCommentsAndLinks && <DeleteWarrantyButton warranty={warranty} />}
         </div>
       )}
     </div>

@@ -9,9 +9,12 @@ import { WarrantyStatusBadge, WarrantyCategoryBadge } from "@/components/StatusB
 import { ShieldCheck, ExternalLink } from "lucide-react";
 import RecordUpdatedAt from '@/components/RecordUpdatedAt';
 import WarrantyRegisterDetails from '@/components/documents/WarrantyRegisterDetails';
+import DeleteWarrantyButton from '@/components/documents/DeleteWarrantyButton';
+import useDeletion from '@/components/deletion/useDeletion';
 
 export default function Warranties() {
   const { user } = useAuth();
+  const deletion = useDeletion('Warranty');
   const [warranties, setWarranties] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -37,7 +40,7 @@ export default function Warranties() {
   const accountMap = {};
   accounts.forEach((a) => { if (a.dataverse_id) accountMap[a.dataverse_id] = a; });
 
-  const filtered = statusFilter === "all" ? warranties : warranties.filter((w) => w.warranty_status === statusFilter);
+  const filtered = deletion.visible(statusFilter === "all" ? warranties : warranties.filter((w) => w.warranty_status === statusFilter));
   const statuses = Object.keys(WARRANTY_STATUS).filter((s) => warranties.some((w) => w.warranty_status === s));
 
   return (
@@ -98,6 +101,7 @@ export default function Warranties() {
                   <td className="hidden px-4 py-3 text-sm text-slate-600 lg:table-cell">{formatDate(w.jct_signed)}</td>
                   <td className="hidden px-4 py-3 text-sm text-slate-600 lg:table-cell">{formatDate(w.warranty_due)}</td>
                   <td className="px-4 py-3 text-right">
+                    {user?.role === 'admin' && <DeleteWarrantyButton warranty={w} onDeleted={id => setWarranties(current => current.filter(item => item.id !== id))} />}
                     {user?.role === 'bsm' && <button type="button" className="mr-3 text-xs font-medium text-foreground underline-offset-4 hover:underline" aria-expanded={expandedId === w.id} aria-controls={expandedId === w.id ? `warranty-details-${w.id}` : undefined} onClick={() => setExpandedId(current => current === w.id ? null : w.id)}>{expandedId === w.id ? 'Close details' : 'Warranty details'}</button>}
                     {user?.role !== 'supplier' && w.link_to_file && (
                       <a href={w.link_to_file} target="_blank" rel="noreferrer" className="inline-flex items-center text-blue-600 hover:underline">

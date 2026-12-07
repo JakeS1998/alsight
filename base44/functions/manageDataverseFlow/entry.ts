@@ -10,6 +10,7 @@ import { discoverFlowTables, inspectFlowTable, validateMapping } from '../../sha
 import { syncFlowBatch } from '../../shared/dataverseFlowSync.ts';
 import { pollDataverse } from '../../shared/dataversePollRun.ts';
 import { cleanDataverseDMA } from '../../shared/dataverseDMACleanup.ts';
+import { deleteDataverseWarranty } from '../../shared/deleteDataverseWarranty.ts';
 import { configureFlowRelationships, addFlowRelationships } from '../../shared/dataverseRelationshipMappings.ts';
 import { writeFlowContext, loadFlowRecord, saveFlowRecord } from '../../shared/dataverseFlowWrite.ts';
 import { flowSelection, mappedFlowValues } from '../../shared/dataverseFlowValues.ts';
@@ -29,11 +30,12 @@ export default async function(req) {
     if (req.method !== 'POST') return Response.json({ error: 'Method not allowed.' }, { status: 405 });
     const raw = await req.text();
     if (raw.length > 40000) return Response.json({ error: 'Request too large.' }, { status: 400 });
-    const input = JSON.parse(raw), adminActions = ['confirmJake', 'checkShared', 'discover', 'inspect', 'mapping', 'preview', 'sync', 'poll', 'relationships', 'cleanDMA', 'backfillContactAccounts', 'documentSyncAudit', 'reviews', 'reviewDetails', 'reviewTargets', 'decideReview'];
+    const input = JSON.parse(raw), adminActions = ['confirmJake', 'checkShared', 'discover', 'inspect', 'mapping', 'preview', 'sync', 'poll', 'relationships', 'cleanDMA', 'deleteWarranty', 'backfillContactAccounts', 'documentSyncAudit', 'reviews', 'reviewDetails', 'reviewTargets', 'decideReview'];
     if (!['status', 'load', 'save', 'lookup', 'createProject', 'createContact', ...adminActions].includes(input.action)) return Response.json({ error: 'Invalid operation.' }, { status: 400 });
     if (adminActions.includes(input.action) && user.role !== 'admin') return Response.json({ error: 'Administrator access required.' }, { status: 403 });
     if(['poll','sync'].includes(input.action)){const paused=await microsoftSyncPause(base44);if(paused)return Response.json(paused);}
     let config = await flowConfig(base44);
+    if (input.action === 'deleteWarranty') return await deleteDataverseWarranty(base44, user, config, input.recordId);
     if (input.action === 'backfillContactAccounts') {
       if (input.cursor != null && (typeof input.cursor !== 'string' || input.cursor.length>4000)) return Response.json({ error: 'Invalid contact backfill page.' }, { status:400 });
       return Response.json(await backfillContactAccounts(base44, await sharedFlowContext(base44, config), { cursor: input.cursor, preview: input.preview !== false }));
