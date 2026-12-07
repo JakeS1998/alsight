@@ -21,13 +21,13 @@ export async function auditDocumentPresence(base44, context, config, table, curs
     try {
       const audit = await flowRequest(context.environment, context.token, `audits?$select=_objectid_value&$filter=${encodeURIComponent(auditFilter)}`);
       const deleted = new Set((audit?.value || []).map(row => row._objectid_value?.toLowerCase()));
-      confirmedDeleted = missing.filter(item => deleted.has(item.dataverse_id.toLowerCase())).map(item => item[key]);
+      confirmedDeleted = missing.filter(item => deleted.has(item.dataverse_id.toLowerCase()));
     } catch (error) {
       if (![400,403,404].includes(error.status)) throw error;
       auditAvailable = false;
     }
   }
-  return {checked:linked.length,missing:missing.map(item => item[key]),confirmedDeleted,auditAvailable,nextCursor:has_more ? next_cursor : null};
+  return {checked:linked.length,missing:missing.map(item => item[key]),confirmedDeleted:confirmedDeleted.map(item => item[key]),confirmedDeletedRecords:confirmedDeleted.map(({id,dataverse_id}) => ({id,dataverse_id})),auditAvailable,nextCursor:has_more ? next_cursor : null};
 }
 
 export async function auditDocumentSync(base44, context, config) {
