@@ -3,6 +3,7 @@ import projectScope from '@/components/projects/projectScope';
 import assignedRoles from '@/components/data/assignedRoles';
 import { dayBounds } from '@/components/adaptive/adaptiveTime';
 import { TASK_SOURCES, assignedTaskQuery, taskRow } from '@/components/tasks/assignedTaskQueries';
+import attentionTaskProjects from '@/components/adaptive/attentionTaskProjects';
 const internal=['admin','director','regional_director','bsm','bdm','finance'];
 export const insuranceAttentionRow=p=>({key:`insurance-${p.id}`,title:p.name,detail:`${p.policy_type||'Supplier insurance'} expires ${p.expiry_date.slice(0,10)}. Review compliance before relying on cover.`,due:p.expiry_date,to:`/accounts/${p.account_id}`,label:'Review compliance',category:'compliance',severity:'upcoming'});
 export default async function adaptiveData(user,since,bounds=dayBounds()) {
@@ -28,7 +29,8 @@ export default async function adaptiveData(user,since,bounds=dayBounds()) {
   roles.some(role=>['bdm','admin','director'].includes(role))?read('Opportunities',()=>db.Opportunity.filter({owner_id:user.id,status:'open'},{sort:'-updated_date',limit:5,fields:['title','stage','updated_date']}),{items:[]}):Promise.resolve({items:[]})
  ]);
  const insurance=policies.items.map(insuranceAttentionRow);
- const actions=[...taskPages.flatMap(p=>p.rows),...briefing.items,...insurance];
+ const namedTasks=await attentionTaskProjects(taskPages.flatMap(p=>p.rows),projects.items);
+ const actions=[...namedTasks,...briefing.items,...insurance];
  const priorityTotal=taskPages.every(p=>p.count!==null)&&policies.total!==null?taskPages.reduce((n,p)=>n+p.count,0)+Object.values(briefing.totals).reduce((n,value)=>n+Number(value||0),0)+policies.total:null;
  return {identityContacts:contacts.items,identityUnavailable:warnings.some(w=>w.startsWith('Identity unavailable.')),insuranceTotal:policies.total,insuranceQuery,taskCounts:Object.fromEntries(TASK_SOURCES.map((source,i)=>[source.entity,taskPages[i].count])),projects:projects.items,projectTotal,changes,actions,nextWorkActions:tomorrowPages.flat(),priorityTotal,taskTotal:taskPages.every(p=>p.count!==null)?taskPages.reduce((n,p)=>n+p.count,0):null,moreTasks:taskPages.some(p=>p.more),totals:briefing.totals,opportunities:opportunities.items,warnings,refreshedAt:new Date().toISOString(),projectMore:projects.has_more};
 }

@@ -15,7 +15,7 @@ export default function AdaptiveAttentionMetric({ data, actions, onSelect, deadl
     <AttentionDeadlineFilter value={deadlineFilter} onChange={onDeadlineFilter}/>
     {rows.length>0&&<ul className="at-attention-items" aria-label="Recorded items needing attention">
       {rows.map(item => {
-        const projectName = item.project?.name || (item.project_id && data.projects?.find(project => project.id === item.project_id || project.dataverse_id === item.project_id)?.name);
+        const projectName = item.projectName || item.project?.name || (item.project_id && data.projects?.find(project => project.id === item.project_id || project.dataverse_id === item.project_id)?.name);
         const to = item.taskEntity === 'ProjectAction' ? `${item.to}&stage=6&phase=works` : item.to;
         return <li key={item.key}>
           <TodayTaskLink item={item} to={to} className={`at-attention-item w-full ${deadlineStyles[item.deadlineStatus]}`} style={{paddingInline:'0.75rem'}}>

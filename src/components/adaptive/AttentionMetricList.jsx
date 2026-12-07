@@ -4,6 +4,7 @@ import { attentionSources, loadAttentionSource } from '@/components/adaptive/att
 import { rankActions, roleContext } from '@/components/adaptive/adaptiveEngine';
 import MetricRecordList from '@/components/adaptive/MetricRecordList';
 import AttentionSourceGuide from '@/components/adaptive/AttentionSourceGuide';
+import attentionTaskProjects from '@/components/adaptive/attentionTaskProjects';
 
 import AttentionDeadlineFilter from '@/components/adaptive/AttentionDeadlineFilter';
 import {attentionRows,attentionWindow} from '@/components/adaptive/attentionDeadlines';
@@ -24,7 +25,7 @@ export default function AttentionMetricList({data,user,onSelect,onComplete,deadl
      }catch{failed.push(entry);}
     }));
    }
-   return {items,next,failed};
+   return {items:await attentionTaskProjects(items,data.projects),next,failed};
   },
   getNextPageParam:page=>page.next.length ? page.next : undefined,
   staleTime:120000,retry:false,
