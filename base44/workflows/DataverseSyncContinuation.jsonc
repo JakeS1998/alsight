@@ -21,7 +21,7 @@
     "do": [
       {
         "pause_between_batches": {
-          "wait": "PT15S",
+          "wait": "PT30S",
           "then": "next_batch",
           "x-base44": {
             "title": "Pause between batches",

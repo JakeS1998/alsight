@@ -6,7 +6,7 @@ import {projectValueSyncUpdates} from './projectValueSyncUpdates.ts';
 import {withUKLFRecordLease} from './uklfRecordLease.ts';
 import {createMissingUKLFRecords} from './uklfRecordCreation.ts';
 import {uklfProjectFields} from './uklfRecordValues.ts';
-import {receiveProjectApproval,projectCounter} from './projectApprovalIntake.ts';
+import {receiveProjectApprovalBatch,projectCounter} from './projectApprovalIntake.ts';
 export async function applyFlowUpdates(base44, table, spec, updates, appliedReviews, sourceIds=updates.map(row=>row.dataverse_id)) {
   if (table === 'users') {
     for (let start = 0; start < updates.length; start += 4) {
@@ -45,9 +45,9 @@ export async function applyFlowUpdates(base44, table, spec, updates, appliedRevi
   if (table === 'projects' && updates.length) {
     await propagateFlowProjectAccess(base44, updates);
     const approvalCounter=await projectCounter(base44);
-    const approvalProjects=await base44.asServiceRole.entities.Project.filter({dataverse_id:{$in:sourceIds},created_date:{$gte:approvalCounter.enabled_from}},{limit:100,fields:['created_date']});
+    const approvalProjects=await base44.asServiceRole.entities.Project.filter({dataverse_id:{$in:sourceIds},created_date:{$gte:approvalCounter.enabled_from}},{limit:50,fields:['created_date','project_number','dataverse_id','approval_status','name','description','client_name','estimated_value','site_postcode','link_to_legals','link_to_pcs','link_to_pso','link_to_project_questionnaire']});
     if(approvalProjects.has_more)throw new Error('Project approval sync exceeds its safe batch limit.');
-    for(const project of approvalProjects.items)await receiveProjectApproval(base44,project.id);
+    await receiveProjectApprovalBatch(base44,approvalProjects.items);
     const projects=await base44.entities.Project.filter({dataverse_id:{$in:sourceIds},procurement_route:true},{limit:100,fields:uklfProjectFields});
     if(projects.has_more)throw new Error('UKLF project sync exceeds its safe batch limit.');
     if(projects.items.length)await withUKLFRecordLease(base44,(_,assertLease)=>createMissingUKLFRecords(base44,projects.items,assertLease));

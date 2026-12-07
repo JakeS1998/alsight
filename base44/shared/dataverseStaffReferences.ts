@@ -1,7 +1,6 @@
 import { flowRequest } from './dataverseFlowApi.ts';
 import { isGuid } from './dataverseFlowFields.ts';
 import { staffEmailQuery } from './staffReportingIdentity.ts';
-import {withPortalUserNames} from './portalUserNames.ts';
 import { lookupFlowStaffUsers } from './dataverseStaffUserLookup.ts';
 export async function flowReferenceUsers(base44, ids, context, toleratePermissionDenied = false) {
   const users = await lookupFlowStaffUsers(base44, { $or: [{ dataverse_systemuser_id: { $in: ids } }, { staff_aad_id: { $in: ids } }] }, toleratePermissionDenied);
@@ -18,5 +17,5 @@ export async function flowReferenceUsers(base44, ids, context, toleratePermissio
     const matched = await lookupFlowStaffUsers(base44, { $or: emails.map(email => ({ email: staffEmailQuery(email) })) }, toleratePermissionDenied);
     for (const user of matched) if (!users.some(u => u.id === user.id)) users.push(user);
   }
-  return { users:await withPortalUserNames(base44.entities,users), identities };
+  return { users, identities };
 }

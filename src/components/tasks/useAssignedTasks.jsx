@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { TASK_SOURCES, assignedTaskQuery, taskRow } from '@/components/tasks/assignedTaskQueries';
 import organisationQueryPolicy from '@/components/data/organisationQueryPolicy';
 import { plannerDayEnd } from '@/components/dashboard/plannerDates';
+import throttleTaskRefresh from '@/components/tasks/throttleTaskRefresh';
 export default function useAssignedTasks(user, dueOnly = false, loadRows = true) {
   const client = useQueryClient();
   const [now, setNow] = useState(() => Math.floor(Date.now() / 60000) * 60000);
@@ -29,12 +30,12 @@ export default function useAssignedTasks(user, dueOnly = false, loadRows = true)
   } });
   useEffect(() => {
     if (!user?.id) return;
-    let refreshTimer;
-    const refresh = () => { clearTimeout(refreshTimer); refreshTimer = setTimeout(() => client.invalidateQueries({ queryKey: ['assigned-tasks', scope] }), 500); };
+    const { schedule: refresh, cancel } = throttleTaskRefresh(() =>
+      client.invalidateQueries({ queryKey: ['assigned-tasks', scope, dueOnly] }, { cancelRefetch: false }));
     const timer = setInterval(() => { if (dueOnly) setNow(Math.floor(Date.now() / 60000) * 60000); else refresh(); }, 60000);
     const stops = TASK_SOURCES.map(s => base44.entities[s.entity].subscribe(refresh));
     window.addEventListener('alsight-tasks-changed', refresh);
-    return () => { clearInterval(timer); clearTimeout(refreshTimer); stops.forEach(stop => stop()); window.removeEventListener('alsight-tasks-changed', refresh); };
+    return () => { clearInterval(timer); cancel(); stops.forEach(stop => stop()); window.removeEventListener('alsight-tasks-changed', refresh); };
   }, [scope, dueOnly, client, user?.id]);
   return { rows: (list.data?.pages.flatMap(p => p.rows) || []).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')), total: total.data || 0, loading: !!user?.id && (identity.isPending || (listEnabled && list.isPending)), error: identity.error || list.error || total.error, more: list.hasNextPage, loadingMore: list.isFetchingNextPage, loadMore: list.fetchNextPage };
 }

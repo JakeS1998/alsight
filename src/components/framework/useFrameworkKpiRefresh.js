@@ -6,8 +6,15 @@ export default function useFrameworkKpiRefresh(user) {
  useEffect(()=>{
   if(!user?.id || user.role==='framework_stakeholder')return;
   let timer;
-  const refresh=()=>{clearTimeout(timer);timer=setTimeout(()=>client.invalidateQueries({queryKey:['framework-kpi-summary']}),500);};
-  const unsubscribe=['Project','ProjectDelivery','FrameworkProjectReport'].map(name=>base44.entities[name].subscribe(refresh));
-  return ()=>{clearTimeout(timer);unsubscribe.forEach(stop=>stop());};
+  const refresh=()=>{
+   if(timer)return;
+   timer=setTimeout(()=>{
+    timer=null;
+    const queryKey=['framework-kpi-summary',user.id];
+    client.refetchQueries({queryKey,type:'active',stale:true},{cancelRefetch:false});
+   },1000);
+  };
+  const unsubscribe=base44.entities.FrameworkProjectReport.subscribe(refresh);
+  return ()=>{clearTimeout(timer);unsubscribe();};
  },[client,user?.id,user?.role]);
 }

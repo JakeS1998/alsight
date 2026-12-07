@@ -14,9 +14,12 @@ export async function syncDocumentApprovals(base44,table,documents) {
  const db=base44.asServiceRole.entities,ids=documents.map(d=>d.dataverse_id).filter(Boolean);
  const requests=[];let cursor;
  do {const page=await db.DocumentApprovalRequest.filter({source_table:table,source_id:{$in:ids}},{limit:100,...(cursor ? {cursor} : {})});requests.push(...page.items);cursor=page.has_more ? page.next_cursor : null;}while(cursor);
- const parentIds=[...new Set(documents.map(d=>d.project_id).filter(Boolean))];
+ const requestedIds=new Set(requests.map(request=>request.source_id));
+ const activeDocuments=documents.filter(document=>documentNeedsApproval(document) || requestedIds.has(document.dataverse_id));
+ if(!activeDocuments.length)return {added:0,removed:0,restored:0,unlinked:0};
+ const parentIds=[...new Set(activeDocuments.map(d=>d.project_id).filter(Boolean))];
  const projects=parentIds.length ? (await db.Project.filter({$or:[{dataverse_id:{$in:parentIds}},{id:{$in:parentIds}}]},{limit:100})).items : [];
- const [routing,requesters]=await Promise.all([resolveApprovalRouting(base44,table,documents.map(document=>({document,project:linkedProject(projects,document)}))),resolveApprovalRequesters(base44,projects)]);
+ const [routing,requesters]=await Promise.all([resolveApprovalRouting(base44,table,activeDocuments.map(document=>({document,project:linkedProject(projects,document)}))),resolveApprovalRequesters(base44,projects)]);
  const now=new Date().toISOString(),changes=[],newRequests=[],events=[],counts={added:0,removed:0,restored:0,unlinked:0};
  const event=(r,action)=>({approval_id:r.id,action,actor_id:'document-date-sync',actor_name:'Document date sync',occurred_at:now,previous_status:r.status,new_status:r.status,integration_result:'Reconciled with the document drafted and approval dates. Decisions and audit history retained.'});
  for(const document of documents){
