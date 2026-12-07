@@ -10,6 +10,7 @@ export function attentionSources(data,filter='all') {
   ...(data.identityUnavailable ? [] : TASK_SOURCES.filter(s=>data.taskCounts?.[s.entity]>0).map(s=>s.entity)),
   ...['risks','decisions','proposals','dates','approvals'].filter(key=>totals[key]>0),
   ...(totals.approvals>0 ? ['projectApprovals'] : []),
+  ...(totals.handoff>0 ? ['handoff-LegalDocument','handoff-DMA'] : []),
   ...['signing','drafting'].filter(key=>totals[key]>0).flatMap(key=>['LegalDocument','DMA','JCT'].map(entity=>`${key}-${entity}`)),
   ...(totals.warranties>0 ? ['due-Warranty'] : []),
   ...(data.insuranceTotal>0 ? ['insurance'] : [])
