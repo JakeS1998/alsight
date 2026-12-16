@@ -20,8 +20,8 @@ export default function AdaptiveAttentionMetric({ data, actions, onSelect, deadl
         return <li key={item.key}>
           <TodayTaskLink item={item} to={to} className={`at-attention-item w-full ${deadlineStyles[item.deadlineStatus]}`} style={{paddingInline:'0.75rem'}}>
             <span className="min-w-0">
-              {projectName && projectName !== item.title && <span className="at-attention-project">{projectName}</span>}
-              <span className="at-attention-title">{item.title}</span>
+              {!item.taskEntity && projectName && projectName !== item.title && <span className="at-attention-project">{projectName}</span>}
+              <span className="at-attention-title">{item.title}{item.taskEntity && <span className="text-xs font-semibold"> · {projectName || item.projectLabel || 'No linked project'}</span>}</span>
               {item.deadlineStatus!=='undated'&&<span className="at-attention-source">{deadlineFilters.find(([key])=>key===item.deadlineStatus)?.[1]} · <time dateTime={attentionDeadline(item)}>{attentionDeadline(item)}</time></span>}
               {item.detail && <span className="at-attention-detail">{item.detail}</span>}
               <span className="at-attention-source">{item.attentionKind ? `${item.attentionKind} · ` : ''}{item.label || 'Review source'}</span>

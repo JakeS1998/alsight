@@ -39,7 +39,7 @@ export default function AttentionMetricList({data,user,onSelect,onComplete,deadl
   <div className="adaptive-today at-metric-explanation"><AttentionSourceGuide data={data}/></div>
   {query.isPending&&<p role="status">Loading attention items…</p>}
   {(partial||inaccessible)&&<p role="status" className="text-sm text-muted-foreground">Some counted items could not be displayed. Only records available through your access are shown. {partial&&<button type="button" className="underline" disabled={query.isFetching} onClick={()=>query.refetch()}>Try again</button>}</p>}
-  <MetricRecordList rows={rows} onSelect={onSelect} onComplete={onComplete}/>
+  <MetricRecordList rows={rows} onSelect={onSelect} onComplete={onComplete} showAttentionProject/>
   {!query.isPending&&!partial&&!inaccessible&&!rows.length&&<p>{query.hasNextPage?'No matches loaded yet. Load more to continue.':filtered?'No items match this deadline filter.':'No items require attention.'}</p>}
   {query.hasNextPage&&<button type="button" className="rounded-lg border border-border p-2 text-sm" disabled={query.isFetching} onClick={()=>query.fetchNextPage()}>{query.isFetchingNextPage?'Loading…':'Load more attention items'}</button>}
  </>;
